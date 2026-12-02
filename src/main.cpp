@@ -37,6 +37,7 @@
 
 #include <LittleFS.h>
 #include <TimeLib.h>
+#include <WiFi.h>
 #include <esp_task_wdt.h>
 
 // Touch is compiled in wherever there's an LCD, unless a build overrides it
@@ -59,6 +60,52 @@
 // displays this instead of trying to derive it via __FILE__.
 // Update this string if the sketch is ever renamed.
 const char* SKETCH_FILENAME = "ETH_Touch_PWM (PlatformIO, " BOARD_NAME ")";
+
+// Non-blocking Wi-Fi connection handling.
+// networkLoop() owns the WiFi backup: it calls WiFi.begin() when Ethernet is
+// down and returns immediately. This helper only watches join progress, so
+// loop() keeps running while the ESP32 WiFi driver connects.
+static void wifiConnectionLoop() {
+    static bool wasJoining = false;
+    static unsigned long joinStartedMs = 0;
+    static bool slowJoinLogged = false;
+
+    const bool joining = isWifiJoining();
+    if (joining && !wasJoining) {
+        joinStartedMs = millis();
+        slowJoinLogged = false;
+    } else if (joining && !slowJoinLogged && millis() - joinStartedMs >= 30000) {
+        Serial.println("WiFi: still joining after 30 s (loop() is still running)");
+        slowJoinLogged = true;
+    } else if (!joining && wasJoining && isWifiConnected()) {
+        Serial.print("WiFi: connected, IP ");
+        Serial.println(WiFi.localIP());
+    }
+    wasJoining = joining;
+}
+
+#ifdef WIFI_STANDALONE_SNIPPET
+// Standalone non-blocking Wi-Fi connector for a WiFi-only test build.
+// Enable with -DWIFI_STANDALONE_SNIPPET. loop() then calls this instead of
+// networkLoop(), so it cannot fight the normal Ethernet/WiFi failover logic.
+static void wifiStandaloneLoop() {
+    static unsigned long lastAttemptMs = 0;
+    static bool started = false;
+
+    if (WiFi.status() == WL_CONNECTED) return;
+    const unsigned long now = millis();
+    if (started && now - lastAttemptMs < 10000) return;
+    lastAttemptMs = now;
+
+    if (!started) {
+        WiFi.mode(WIFI_STA);
+        started = true;
+    } else {
+        WiFi.disconnect();
+    }
+    WiFi.begin(config.wifiSsid, config.wifiPass);
+}
+#endif
 
 void setup() {
     Serial.begin(115200);
@@ -200,7 +247,12 @@ void loop() {
     // State out, thresholds/override/network temperature in (mqtt.cpp).
     t0 = millis();
     sdLoggerMarkStage("network");
+#ifdef WIFI_STANDALONE_SNIPPET
+    wifiStandaloneLoop(); // WiFi-only test build; networkLoop() is not called
+#else
     networkLoop(); // WiFi backup / hotspot (fan_network.cpp)
+    wifiConnectionLoop(); // non-blocking join progress; never waits for WL_CONNECTED
+#endif
     slowCheck("network", t0);
     t0 = millis();
     sdLoggerMarkStage("mqtt");
