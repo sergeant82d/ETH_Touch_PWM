@@ -34,7 +34,9 @@ How this list works (the all-projects format, agreed 2026-10-07; started here 20
       `v1.0.0 (#N)`, BOOT event and serial boot line, OTA shows from -> to (never refuses).
       2026-12-02, this commit. COM15 (lite build, USB flash): user checked the System tab row
       and HA's device page; Claude checked the builds, the marker in each image, the page
-      script, /api/status and the BOOT event. UNTESTED: an OTA upload (the from -> to message).
+      script, /api/status and the BOOT event.
+      Commit 81fe4d0; v1.0.1 (6a4ee66, main.cpp WiFi join logging) USB-flashed to COM15,
+      BOOT event `firmware v1.0.1 #6` (Claude). UNTESTED: an OTA upload (the from -> to message).
 - [x] `[LCD]` `[Web]` Official MQTT icon in the LCD top bar (your request 2026-10-27, after the
       project close): the homemade icon replaced by the official one from
       github.com/mqtt/mqttorg-graphics (`svg/mqtt-icon-transparent.svg`, free to use), scaled to
