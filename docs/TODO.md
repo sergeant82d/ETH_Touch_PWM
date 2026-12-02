@@ -28,6 +28,13 @@ How this list works (the all-projects format, agreed 2026-10-07; started here 20
 
 ## Done
 
+- [x] `[Web]` `[HA]` Firmware version from git tags (your request 2026-12-02, "defaults"):
+      first tag `v1.0.0` on 8b15e15; `tools/build_info.py` adds FW_VERSION, FW_MAJOR/MINOR/PATCH,
+      FW_VERSION_NUM, FW_BUILD_NUMBER, FW_BRANCH; System tab "Version" row, HA `sw_version`
+      `v1.0.0 (#N)`, BOOT event and serial boot line, OTA shows from -> to (never refuses).
+      2026-12-02, this commit. COM15 (lite build, USB flash): user checked the System tab row
+      and HA's device page; Claude checked the builds, the marker in each image, the page
+      script, /api/status and the BOOT event. UNTESTED: an OTA upload (the from -> to message).
 - [x] `[LCD]` `[Web]` Official MQTT icon in the LCD top bar (your request 2026-10-27, after the
       project close): the homemade icon replaced by the official one from
       github.com/mqtt/mqttorg-graphics (`svg/mqtt-icon-transparent.svg`, free to use), scaled to

@@ -15,3 +15,5 @@ docs/HA_Data/
 graphify-out/
 # Written on every build by tools/build_info.py
 src/build_info.cpp
+# Local build counter (tools/build_info.py)
+.build_number

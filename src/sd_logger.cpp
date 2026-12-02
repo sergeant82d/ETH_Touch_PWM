@@ -532,7 +532,7 @@ void sdLoggerInit() {
     // memory. A true cold boot (ESP_RST_POWERON) has nothing meaningful in
     // rtcSnapshot - that memory domain genuinely lost power too.
     String reason = resetReasonString();
-    String desc = "reason=" + reason + " | firmware " + BUILD_INFO;
+    String desc = "reason=" + reason + " | firmware " + FW_VERSION + " #" + FW_BUILD_NUMBER + " (" + BUILD_INFO + ")";
 
     if (esp_reset_reason() != ESP_RST_POWERON && rtcSnapshot.magic == SNAPSHOT_MAGIC) {
         desc += " | lastState: blend=" + String(rtcSnapshot.blendedAverageC, 1) + "C";

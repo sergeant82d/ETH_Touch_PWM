@@ -375,5 +375,25 @@ growth. Current limit: `CLAUDE.md`, success criteria.
   `docs/images/mqtt_icon_preview.png`. Checked on COM15 by the user (LCD and web) and Claude.
   Full flash backup failed: block 0x185000 needed `--no-stub` again, and after a few stalled
   reads COM15 dropped off USB until replugged (twice); the user chose to flash without it.
+- 2026-12-02: **Firmware version from git tags** (user request, after the close): first tag
+  `v1.0.0` on 8b15e15. `tools/build_info.py` now also writes FW_VERSION (`git describe`),
+  FW_MAJOR/MINOR/PATCH, FW_VERSION_NUM, FW_BRANCH and FW_BUILD_NUMBER (git-ignored
+  `.build_number`, this PC only) into `src/build_info.cpp`. They are constants, not macros, so a
+  new build number recompiles one file. Shown on the System tab, in HA's `sw_version`, the BOOT
+  event; OTA finds `@@VER=...@@` in the image and reports from -> to (newer / OLDER / same),
+  never refusing, so rollbacks stay one upload (docs/BOARDS.md). Checked on COM15 (USB flash):
+  System tab and HA by the user, BOOT event and /api/status by Claude; OTA message UNTESTED.
+  Gotchas on the way:
+  - The VS Code **ESP Crash Decoder** extension (jason2866.esp-decoder) is a serial monitor:
+    while connected it holds COM15 ("Access is denied" on upload). Disconnect it to flash.
+  - The upload button builds `default_envs` (waveshare_s3_lcd2), the wrong pins for COM15; USB
+    flashing has no board-name check, so always `-e waveshare_s3_lcd2_lite` for COM15.
+  - esptool could not reset the running firmware into download mode (no serial data); hold BOOT
+    while plugging in. Afterwards esptool's hard reset brought it back into download mode again;
+    `--after watchdog-reset` (or a replug) starts the firmware.
+  - **Full flash backup works now** with `tools/backup_flash.py` (board already in download
+    mode): 256 KB reads with the stub, a stalled read is split down to 512 bytes. 31 splits, all
+    at 0x16F000-0x185000 and 0x46F000-0x470000 (the same data in both app slots, so it is the
+    data, not the chip). Backup: `D:\Backups\ETH_Touch_PWM\COM15-20261202\flash_16MB.bin` + .sha256.
 
 Open items: none - the project is complete (see `docs/Status_Reports/STATUS_REPORT_08.md`).

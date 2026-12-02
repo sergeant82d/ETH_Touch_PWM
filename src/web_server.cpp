@@ -229,6 +229,8 @@ static void handleStatus(NetworkClient &client) {
     doc["board"] = BOARD_NAME;
     doc["sketch"] = SKETCH_FILENAME;
     doc["build"] = BUILD_INFO;
+    doc["version"] = FW_VERSION;
+    doc["buildNum"] = FW_BUILD_NUMBER;
     doc["ip"] = localIP().toString();
     doc["uptime"] = uptimeSeconds();
     doc["heap"] = ESP.getFreeHeap();
@@ -760,6 +762,7 @@ static void handleSetLogin(NetworkClient &client, const Request &req) {
 static void handleOta(NetworkClient &client, const Request &req) {
     // A real read, so the linker keeps OTA_BOARD_MARKER in this image too
     if (*(volatile const char*)OTA_BOARD_MARKER != '@') return;
+    if (*(volatile const char*)FW_VERSION_MARKER != '@') return; // same for the version marker
     if (req.contentLength < 4096) { sendResult(client, 400, "No firmware file."); return; }
     if (!Update.begin(req.contentLength, U_FLASH)) {
         sendResult(client, 400, Update.errorString());
@@ -769,8 +772,10 @@ static void handleOta(NetworkClient &client, const Request &req) {
 
     // Built at run time so the search pattern itself isn't a match in our image
     String pattern = String("@@BO") + "ARD=";
+    String verPattern = String("@@VE") + "R=";
     String tail;               // end of the previous chunk, for markers split across chunks
     String foundBoard;         // board name found in the image
+    String foundVer;           // FW_VERSION of the image (none in images built before 2026-12-02)
     uint8_t buf[1460];
     size_t received = 0;
     unsigned long lastData = millis();
@@ -789,16 +794,23 @@ static void handleOta(NetworkClient &client, const Request &req) {
         if (received == 0 && buf[0] != 0xE9) { error = "Not a firmware file (.bin)."; break; } // ESP image magic
         received += n;
 
-        if (foundBoard.length() == 0) {
+        if (foundBoard.length() == 0 || foundVer.length() == 0) {
             String window = tail;
             for (int i = 0; i < n; i++) window += buf[i] ? (char)buf[i] : '\x01';
-            int at = window.indexOf(pattern);
-            int end = at >= 0 ? window.indexOf("@@", at + pattern.length()) : -1;
-            if (end > 0) {
-                foundBoard = window.substring(at + pattern.length(), end);
-                if (foundBoard != BOARD_NAME) { error = "This firmware is for another board."; break; }
+            if (foundBoard.length() == 0) {
+                int at = window.indexOf(pattern);
+                int end = at >= 0 ? window.indexOf("@@", at + pattern.length()) : -1;
+                if (end > 0) {
+                    foundBoard = window.substring(at + pattern.length(), end);
+                    if (foundBoard != BOARD_NAME) { error = "This firmware is for another board."; break; }
+                }
             }
-            tail = window.substring(max(0, (int)window.length() - 48));
+            if (foundVer.length() == 0) {
+                int at = window.indexOf(verPattern);
+                int end = at >= 0 ? window.indexOf("@@", at + verPattern.length()) : -1;
+                if (end > 0 && end - at < 80) foundVer = window.substring(at + verPattern.length(), end);
+            }
+            tail = window.substring(max(0, (int)window.length() - 96));
         }
         if (Update.write(buf, n) != (size_t)n) { error = Update.errorString(); break; }
         esp_task_wdt_reset(); // loop() watchdog (main.cpp): an upload takes longer than it
@@ -820,9 +832,21 @@ static void handleOta(NetworkClient &client, const Request &req) {
         sendResult(client, 400, Update.errorString());
         return;
     }
-    Serial.println("OTA: done, restarting.");
-    sdLogEvent("OTA", "source=web bytes=" + String(received));
-    sendResult(client, 200);
+    // Version check: reported, never refused (rollbacks on the bench must stay easy)
+    String to = foundVer.length() ? foundVer : String("unknown");
+    uint32_t toNum = fwVersionNum(to.c_str());
+    const char* note = foundVer.length() == 0 ? "image has no version"
+                     : toNum > FW_VERSION_NUM ? "newer"
+                     : toNum < FW_VERSION_NUM ? "OLDER (downgrade)"
+                     : to == FW_VERSION ? "same build" : "same version, other build";
+    Serial.printf("OTA: done, %s -> %s (%s), restarting.\n", FW_VERSION, to.c_str(), note);
+    sdLogEvent("OTA", "source=web bytes=" + String(received) + " from=" + FW_VERSION + " to=" + to + " (" + note + ")");
+    JsonDocument out;
+    out["ok"] = true;
+    out["from"] = FW_VERSION;
+    out["to"] = to;
+    out["note"] = note;
+    sendJson(client, 200, out);
     client.flush();
     client.stop();
     delay(1000);

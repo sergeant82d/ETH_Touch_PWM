@@ -98,6 +98,12 @@ be broken by firmware:
   board's build is refused. From a PC: `curl -u user:pass -H "Content-Type:
   application/octet-stream" --data-binary @firmware.bin http://<ip>/api/ota`. A USB flash
   afterwards resets the boot slot to app0 (PlatformIO writes boot_app0.bin).
+- Version (2026-12-02): `tools/build_info.py` takes it from the latest git tag (`git describe`:
+  `v1.0.0`, `v1.0.0-3-g4a1b2c3`, `-dirty` with uncommitted changes) and counts builds in the
+  git-ignored `.build_number` (this PC only). The image also carries `@@VER=<version>@@`; OTA
+  reports "running -> uploaded (newer / OLDER / same)" on the page, serial and in the OTA event,
+  and never refuses on version, so a rollback stays one upload. New release:
+  `git tag -a v1.1.0 -m "Release v1.1.0"`, then `git push origin v1.1.0`.
 
 ## WiFi backup, hotspot, device name (both boards)
 

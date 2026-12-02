@@ -194,7 +194,7 @@ static void publishEntityConfig(const String &node, const EntityDef &e, bool wan
     dev["name"] = node;
     dev["manufacturer"] = "DIY";
     dev["model"] = "ETH Touch PWM fan controller";
-    dev["sw_version"] = BUILD_INFO; // HA device page: which firmware runs
+    dev["sw_version"] = String(FW_VERSION) + " (#" + FW_BUILD_NUMBER + ")"; // HA device page: which firmware runs
     dev["configuration_url"] = "http://" + localIP().toString() + "/";
 
     String payload;

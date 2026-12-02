@@ -791,7 +791,7 @@ function renderStatus() {
   $("#sd-label").textContent = s.sdState === "Missing" ? "SD card: missing" : s.sdState === "Getting full" ? `SD card: ${s.sdUsed} % used` : "SD card";
   $("#mqtt-status").textContent = s.mqtt;
 
-  $("#sys-info").innerHTML = [["Board", s.board], ["Time zone", s.tz], ["SD card", s.sdState + (s.sdUsed !== null && s.sdUsed !== undefined ? ` \u00b7 ${s.sdUsed} % used` : "")], ["Build", s.build], ["Source", s.sketch], ["IP address", s.ip],
+  $("#sys-info").innerHTML = [["Board", s.board], ["Time zone", s.tz], ["SD card", s.sdState + (s.sdUsed !== null && s.sdUsed !== undefined ? ` \u00b7 ${s.sdUsed} % used` : "")], ["Version", s.version ? `${s.version} (build #${s.buildNum})` : "-"], ["Build", s.build], ["Source", s.sketch], ["IP address", s.ip],
     ["Uptime", fmtUptime(s.uptime)], ["Free memory", Math.round(s.heap / 1024) + " KB" + (s.heapMin ? ` (lowest ${Math.round(s.heapMin / 1024)} KB, during ${esc(s.heapMinDuring || "?")}; largest block ${Math.round(s.heapBlock / 1024)} KB)` : "")]]
     .map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
   // No login yet (setup): nothing to log in to, so no button
@@ -1668,7 +1668,7 @@ $("#ota-btn").onclick = async () => {
   xhr.onload = () => {
     let r = {}; try { r = JSON.parse(xhr.responseText); } catch (_) {}
     if (xhr.status === 200 && r.ok) {
-      showMsg(msg, "Installed. Restarting; this page reloads in 30 s.", true);
+      showMsg(msg, (r.to ? `Installed ${r.to} (was ${r.from}; ${r.note}). ` : "Installed. ") + "Restarting; this page reloads in 30 s.", true);
       setTimeout(() => location.reload(), 30000);
     } else {
       showMsg(msg, r.error || ("Failed (" + xhr.status + ")"), false);
@@ -1745,7 +1745,7 @@ $("#form-setup").onsubmit = async (e) => {
 function demoApi(path, body) {
   if (path === "/api/status") {
     const t = Date.now() / 1000;
-    return { node: "fanController_01", board: "ESP32-S3-ETH", sketch: "ETH_Touch_PWM (PlatformIO, ESP32-S3-ETH)", build: "Sep 27 2026 18:00:00",
+    return { node: "fanController_01", board: "ESP32-S3-ETH", sketch: "ETH_Touch_PWM (PlatformIO, ESP32-S3-ETH)", build: "Sep 27 2026 18:00:00", version: "v1.0.0-2-g8b15e15", buildNum: 12,
       ip: "192.168.10.53", uptime: 3725, heap: 301000, timeSet: true, time: Math.floor(t - new Date().getTimezoneOffset() * 60),
       fahrenheit: true, clock24: false, tz: "America/Chicago",
       local: { ok: true, c: 31.8 + Math.sin(t / 30) / 2 }, network: { ok: true, c: 27.8 }, blended: { ok: true, c: 29.8 + Math.sin(t / 30) / 4 },
