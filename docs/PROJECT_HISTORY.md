@@ -395,5 +395,19 @@ growth. Current limit: `CLAUDE.md`, success criteria.
     mode): 256 KB reads with the stub, a stalled read is split down to 512 bytes. 31 splits, all
     at 0x16F000-0x185000 and 0x46F000-0x470000 (the same data in both app slots, so it is the
     data, not the chip). Backup: `D:\Backups\ETH_Touch_PWM\COM15-20261202\flash_16MB.bin` + .sha256.
+- 2026-12-02: **LCD dashboard layout, v1.1.0** (user, one change at a time on COM15):
+  Manual Control's outline only around "Manual / Control" (`MANUAL_BOX_OFFSET`, touch area
+  still `MANUAL_BTN_*`); the temperature scale left the button: 12pt "C" left of the clock and
+  "F" right of it, the one in use green, the other `ICON_GREY`; the big number is 2x wide by 3x
+  tall (`TEMP_SCALES`; the 112 px column is too narrow for 3x3, so it can only grow taller);
+  bars 27 px with semicircular ends. Gotchas:
+  - Adafruit GFX draws a true half-circle end (radius w/2) only on an odd width (it needs a
+    centre column), hence 27, not 28.
+  - The letters sit 4 px outside the centre column: the bar value labels' wipe (drawBarLabel)
+    ends at x 95 and starts at 225, so that is as close to the bars as they can go. The clock
+    and temperature only clear the centre column, so the letters clear their own old spot when
+    they move (clock too wide to fit between them: 10:00-12:59 on the 12-hour clock).
+  - The web preview's canvas metrics depend on textBaseline: measure with the same baseline
+    you draw with, or the letter lands a line too high.
 
 Open items: none - the project is complete (see `docs/Status_Reports/STATUS_REPORT_08.md`).

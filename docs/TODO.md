@@ -28,6 +28,16 @@ How this list works (the all-projects format, agreed 2026-10-07; started here 20
 
 ## Done
 
+- [x] `[LCD]` `[Web]` LCD dashboard layout, v1.1.0 (your requests 2026-12-02, one at a time on
+      the bench): Manual Control's red outline (and override flash) only around "Manual /
+      Control", touch area unchanged; temperature scale out of the button: 12pt C left of the
+      clock and F right of it, out by the bars, half a letter lower, the one in use green and
+      the other grey (no degree circle); big temperature 2x wide by 3x tall in the freed space;
+      bars 27 px with semicircular ends (radius 13; fill 23 px, radius 11; was 28/10, 24/6).
+      Web page LCD preview matches. 2026-12-02, this commit, tag v1.1.0. COM15 (lite build,
+      USB): user checked each step on the LCD. UNTESTED: the 10:00-12:59 clock (too wide, the
+      letters move below it), a C/F switch on the LCD, the override flash in the new outline,
+      the other two boards.
 - [x] `[Web]` `[HA]` Firmware version from git tags (your request 2026-12-02, "defaults"):
       first tag `v1.0.0` on 8b15e15; `tools/build_info.py` adds FW_VERSION, FW_MAJOR/MINOR/PATCH,
       FW_VERSION_NUM, FW_BUILD_NUMBER, FW_BRANCH; System tab "Version" row, HA `sw_version`

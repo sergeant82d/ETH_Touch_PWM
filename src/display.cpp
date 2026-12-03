@@ -14,7 +14,8 @@
 #include <qrcode.h>
 #include <LittleFS.h>
 #include <Fonts/FreeSansBold24pt7b.h> // bundled with Adafruit_GFX - smoother/proportional, used for the big temp number
-#include <Fonts/FreeSansBold18pt7b.h> // smaller sibling, same family - used for the clock/F-C/button (a real size step down from the temp number)
+#include <Fonts/FreeSansBold18pt7b.h> // smaller sibling, same family - used for the clock/button (a real size step down from the temp number)
+#include <Fonts/FreeSansBold12pt7b.h> // temperature unit F/C by the clock (2026-12-02)
 
 #ifndef ST77XX_DARKGRAY
 #define ST77XX_DARKGRAY 0x7BEF
@@ -98,7 +99,9 @@ static void updateSetupScreen();
 
 // Bar geometry, shared between the gauge-drawing functions and the column
 // header labels so the labels center over the actual bars, not the zone.
-static const int BAR_WIDTH   = 28;
+// Odd widths: Adafruit GFX only draws a true half-circle end (radius w/2) on an odd
+// width, which has a centre column (user, 2026-12-02: semicircular ends; was 28).
+static const int BAR_WIDTH   = 27;
 static const int BAR_SPACING = 20;
 static const int BAR_SPAN_W  = BAR_WIDTH * 2 + BAR_SPACING; // total width of the 2-bar cluster
 
@@ -205,7 +208,7 @@ static bool resolveBarFill(float value, float minV, float maxV, uint16_t identit
 // Small inset between the outline and the fill (keeps fill from touching
 // the outline stroke). Outer bar footprint is unchanged either way.
 static const int BAR_OUTLINE_INSET = 2;
-static const int BAR_CORNER_RADIUS = 10; // rounded pill-style outline
+static const int BAR_CORNER_RADIUS = BAR_WIDTH / 2; // 13: semicircular top and bottom (was 10)
 
 // What a bar last showed, so it is redrawn only when that changes
 struct BarCache { uint32_t gen = 0; int fillH = -1; uint16_t fillColor = 0; uint16_t outline = 0; };
@@ -232,11 +235,11 @@ static void drawGaugeBar(BarCache &cache, int x, int y, int w, int h, uint16_t i
     if (cache.gen == dashGen && cache.fillH == fillH && cache.fillColor == fillColor && cache.outline == identityColor) return;
     cache.gen = dashGen; cache.fillH = fillH; cache.fillColor = fillColor; cache.outline = identityColor;
 
-    // Rounded, not square, corners on the fill itself - a plain fillRect has
-    // sharp corners that poke past the bar's rounded outline. Radius clamped
-    // to half the fill's height so a short fill stays safe.
+    // The fill is a pill too: radius half its width (23 px wide -> 11, semicircular
+    // ends inside the outline's; was 6), clamped to half its height so a short fill
+    // stays safe.
     int fillTop = innerY + innerH - fillH;
-    int fillRadius = min(6, fillH / 2);
+    int fillRadius = min(innerW / 2, fillH / 2);
     // Black above the fill, down through its rounded top corners
     int blackH = fillH > 0 ? min(innerH, fillTop - innerY + fillRadius) : innerH;
     if (blackH > 0) screenMain.fillRect(innerX, innerY, innerW, blackH, ST77XX_BLACK);
@@ -295,6 +298,10 @@ static bool tryDrawWithBigFont(const String &text, int x0, int w, int y0, int h,
 static const int MANUAL_BTN_Y = 150;
 static const int MANUAL_BTN_BOTTOM_MARGIN = 6;
 static const int MANUAL_BTN_H = LCD_HEIGHT - MANUAL_BTN_BOTTOM_MARGIN - MANUAL_BTN_Y;
+// The red outline covers only "Manual" / "Control": it starts this far below the touch
+// area's top (user, 2026-12-02). The band above it belongs to the big temperature.
+static const int MANUAL_BOX_OFFSET = 37;
+static const int MANUAL_BOX_Y = MANUAL_BTN_Y + MANUAL_BOX_OFFSET;
 
 // Big temperature and unit letter: red from 75 % of the way from the fan curve
 // start to its top, green below (user, 2026-10-04; was a fixed 5 C below the top)
@@ -305,9 +312,9 @@ static uint16_t tempAlertColor() {
 }
 
 // Draws the Manual Control button: red outline when idle, flashing solid
-// red/black when override is active. Now three rows: the temperature unit
-// indicator on top (moved in here from its own row above, freeing that
-// space back to the big temp number), then "Manual" and "Control" below.
+// red/black when override is active, around "Manual" / "Control". x, y, w, h is
+// the touch area (MANUAL_BTN_*); the outline starts MANUAL_BOX_OFFSET lower. The
+// temperature unit moved out to the right of the clock (2026-12-02).
 static void drawManualControlButton(int x, int y, int w, int h) {
     const int radius = 4;
     uint16_t fg, bg;
@@ -319,73 +326,21 @@ static void drawManualControlButton(int x, int y, int w, int h) {
         bg = on ? ST77XX_RED : ST77XX_BLACK;
         fg = on ? ST77XX_BLACK : ST77XX_RED;
     }
-    // Redrawn only when its look changes (flash phase, colour, unit)
+    // Redrawn only when its look changes (flash phase)
     static uint32_t drawnGen = 0;
-    static uint32_t drawnKey = 0;
-    uint32_t key = ((uint32_t)bg << 16) ^ ((uint32_t)tempAlertColor() << 1) ^ (config.isFahrenheit ? 1 : 0);
-    if (drawnGen == dashGen && drawnKey == key) return;
-    drawnGen = dashGen; drawnKey = key;
-    screenMain.fillRoundRect(x, y, w, h, radius, bg);
-    screenMain.drawRoundRect(x, y, w, h, radius, ST77XX_RED);
+    static uint16_t drawnBg = 0;
+    if (drawnGen == dashGen && drawnBg == bg) return;
+    drawnGen = dashGen; drawnBg = bg;
 
-    // Unit indicator gets its own generous, larger row (24pt font) rather
-    // than a rigid equal third - Manual/Control share whatever's left.
-    // Kept modest (not larger) so as not to eat into Manual/Control's
-    // already-confirmed-good sizing below.
-    int unitRowH = 38;
+    const int boxY = y + MANUAL_BOX_OFFSET;
+    screenMain.fillRoundRect(x, boxY, w, y + h - boxY, radius, bg);
+    screenMain.drawRoundRect(x, boxY, w, y + h - boxY, radius, ST77XX_RED);
 
-    // --- Row 1: temperature unit indicator ---
-    // Colored the same as the big temp number (tempAlertColor()) - since
-    // that can itself be red, this row keeps its own black background band
-    // regardless of the button's flash state, so the letter never
-    // disappears against a red flashing button.
-    uint16_t tempColor = tempAlertColor();
-    screenMain.fillRect(x + 2, y + 2, w - 4, unitRowH - 2, ST77XX_BLACK);
-    String unitLetter = config.isFahrenheit ? "F" : "C";
-
-    screenMain.setFont(&FreeSansBold24pt7b);
-    screenMain.setTextSize(1);
-    int16_t bx, by;
-    uint16_t bw, bh;
-    screenMain.getTextBounds(unitLetter, 0, 0, &bx, &by, &bw, &bh);
-    bool bigFits = (bw <= (uint16_t)(w - 20)) && (bh <= (uint16_t)(unitRowH - 6));
-
-    int circleR = bigFits ? 5 : 3;
-    int gap = 3;
-    int letterW = bigFits ? (int)bw : 10;
-    int totalW = circleR * 2 + gap + letterW;
-    int startX = x + (w - totalW) / 2;
-    int circleX = startX + circleR;
-    int circleY = y + circleR + 3;
-    screenMain.drawCircle(circleX, circleY, circleR, tempColor);
-
-    int letterX = circleX + circleR + gap;
-    if (bigFits) {
-        screenMain.setTextColor(tempColor, ST77XX_BLACK);
-        int letterY = y + (unitRowH - (int)bh) / 2 - by;
-        screenMain.setCursor(letterX - bx, letterY);
-        screenMain.print(unitLetter);
-        screenMain.setFont(NULL);
-    } else {
-        // 24pt didn't fit in this row - fall back to the smaller 18pt
-        // sibling rather than the classic font. Bug fix: font must stay
-        // set to 18pt through the actual print call - it was being reset
-        // to NULL right before printing, which silently rendered the tiny
-        // classic font instead of the intended 18pt fallback.
-        screenMain.setFont(&FreeSansBold18pt7b);
-        screenMain.getTextBounds(unitLetter, 0, 0, &bx, &by, &bw, &bh);
-        screenMain.setTextColor(tempColor, ST77XX_BLACK);
-        int letterY = y + (unitRowH - (int)bh) / 2 - by;
-        screenMain.setCursor(letterX - bx, letterY);
-        screenMain.print(unitLetter);
-        screenMain.setFont(NULL);
-    }
-
-    // --- Rows 2-3: Manual / Control ---
+    // --- Manual / Control ---
     // Try the bundled smoother font for both; if either doesn't fit, fall
     // back to the classic font for both (never mix - consistent either way).
-    int labelTop = y + unitRowH;
-    int labelH = h - unitRowH;
+    int labelTop = boxY + 1;
+    int labelH = y + h - labelTop;
     int lineZoneH = labelH / 2;
     bool topOk = tryDrawWithBigFont("Manual", x, w, labelTop, lineZoneH, fg, bg);
     bool botOk = topOk && tryDrawWithBigFont("Control", x, w, labelTop + lineZoneH, lineZoneH, fg, bg);
@@ -541,13 +496,40 @@ void updateMainDashboardUI() {
     // centred between the clock's bottom and the Manual Control button.
     const int CLOCK_TOP = TITLE_H + 4;   // = drawColumnHeaders()' text top
     const int CLOCK_MAX_H = 30;
+
+    // Temperature scale (12pt, half the old 24pt unit letter in the button): C left of
+    // the clock, F right of it, each as close to its bars as it can go; the one in use
+    // green, the other grey (user, 2026-12-02). Half a letter lower than the clock's
+    // top, between the clock and the big temperature; if the clock is too wide to fit
+    // between them, they go just below it.
+    int16_t fbx, fby, cbx, cby;
+    uint16_t fbw, fbh, cbw, cbh;
+    screenMain.setFont(&FreeSansBold12pt7b);
+    screenMain.setTextSize(1);
+    screenMain.getTextBounds("F", 0, 0, &fbx, &fby, &fbw, &fbh);
+    screenMain.getTextBounds("C", 0, 0, &cbx, &cby, &cbw, &cbh);
+    screenMain.setFont(NULL);
+    const int uby = min(fby, cby);                               // top of the taller letter
+    const int ubh = max(fby + (int)fbh, cby + (int)cbh) - uby;
+    // 4 px into the gaps beside the centre column: the bar value labels' wipe
+    // (drawBarLabel) ends at x 95 on the left and starts at 225 on the right.
+    const int cX = CENTER_X - 4;
+    const int fX = CENTER_X + CENTER_W + 4 - (int)fbw;
+    const int CLOCK_GAP = 4;                       // between the clock and either letter
+    const int midX = CENTER_X + CENTER_W / 2;
+    const int clockBetweenW = 2 * (min(midX - (cX + (int)cbw), fX - midX) - CLOCK_GAP);
+    bool unitDirty = false;                        // clock or temperature cleared part of it
+
     static uint32_t clockGen = 0;
     static String clockShown;
     static int clockBottom = CLOCK_TOP;
-    if (clockGen == dashGen && clockShown == tStr) {
+    static bool clockBetween = false;
+    String clockKey = String(tStr);
+    if (clockGen == dashGen && clockShown == clockKey) {
         cy = clockBottom;                 // unchanged: not redrawn
     } else {
-    clockGen = dashGen; clockShown = tStr;
+    clockGen = dashGen; clockShown = clockKey;
+    unitDirty = true;
     screenMain.fillRect(CENTER_X, TITLE_H + 2, CENTER_W, CLOCK_MAX_H + 4, ST77XX_BLACK);
     int16_t tbx, tby;
     uint16_t tbw, tbh;
@@ -556,6 +538,7 @@ void updateMainDashboardUI() {
     screenMain.getTextBounds(tStr, 0, 0, &tbx, &tby, &tbw, &tbh);
     screenMain.setTextColor(ST77XX_YELLOW, ST77XX_BLACK);
     if (tbw <= (uint16_t)(CENTER_W - 4) && tbh <= CLOCK_MAX_H) {
+        clockBetween = (int)tbw <= clockBetweenW;
         screenMain.setCursor(CENTER_X + (CENTER_W - (int)tbw) / 2 - tbx, CLOCK_TOP - tby);
         screenMain.print(tStr);
         cy = CLOCK_TOP + tbh;
@@ -563,12 +546,15 @@ void updateMainDashboardUI() {
         // Bundled font too wide (e.g. "12:45 PM"): classic font, size 3 if it fits, else 2
         screenMain.setFont(NULL);
         uint8_t timeSize = (strlen(tStr) * 18 <= (size_t)(CENTER_W - 4)) ? 3 : 2; // 6 px per letter per size
+        clockBetween = (int)(strlen(tStr) * 6 * timeSize) - timeSize <= clockBetweenW; // last letter's gap is blank
         printCentered(CENTER_X, CENTER_W, CLOCK_TOP, tStr, timeSize);
         cy = CLOCK_TOP + 7 * timeSize; // classic glyphs: 7 of their 8 rows are inked
     }
     screenMain.setFont(NULL);
     clockBottom = cy;
     }
+    const int unitTop = clockBetween ? CLOCK_TOP + (int)ubh / 2 : cy + 2;
+    const int unitBottom = unitTop + (int)ubh;
 
     // --- Big blended-average temperature ---
     // Vertically centered in the space between the rows above and the
@@ -581,15 +567,16 @@ void updateMainDashboardUI() {
     bool crit = !localSensorHealthy && !networkSensorHealthy;
     float dispAvgNow = config.isFahrenheit ? ((blendedAverageC * 9.0 / 5.0) + 32.0) : blendedAverageC;
     String tempKey = crit ? String("CRIT") : String((int)round(dispAvgNow)) + " " + String(tempAlertColor());
-    tempKey += " " + String(cy);
+    tempKey += " " + String(cy) + " " + String(unitBottom);
     static uint32_t tempGen = 0;
     static String tempShown;
     if (tempGen != dashGen || tempShown != tempKey) {
     tempGen = dashGen; tempShown = tempKey;
-    screenMain.fillRect(CENTER_X, cy, CENTER_W, MANUAL_BTN_Y - cy, ST77XX_BLACK);
-    const int TEMP_GAP = 3; // clear of the clock above and the button's top edge below
-    int tempAreaTop = cy + TEMP_GAP;
-    int tempAreaHeight = (MANUAL_BTN_Y - TEMP_GAP) - tempAreaTop;
+    unitDirty = true;
+    screenMain.fillRect(CENTER_X, cy, CENTER_W, MANUAL_BOX_Y - cy, ST77XX_BLACK);
+    const int TEMP_GAP = 3; // clear of the clock and unit above and the outline below
+    int tempAreaTop = max(cy, unitBottom) + TEMP_GAP;
+    int tempAreaHeight = (MANUAL_BOX_Y - TEMP_GAP) - tempAreaTop;
 
     if (!localSensorHealthy && !networkSensorHealthy) {
         screenMain.setTextColor(ST77XX_RED, ST77XX_BLACK);
@@ -604,11 +591,13 @@ void updateMainDashboardUI() {
         uint16_t bw, bh;
         bool placed = false;
 
-        // Attempt 1: bundled font at 2x scale - the largest option.
+        // Bundled font, largest first: 2x wide by 3x tall (the column is too narrow for
+        // 3x3, so it grows taller only; user, 2026-12-02), then 2x2, then 1x1.
         screenMain.setFont(&FreeSansBold24pt7b);
         screenMain.setTextColor(tempColor, ST77XX_BLACK);
-        for (uint8_t scale = 2; scale >= 1 && !placed; scale--) {
-            screenMain.setTextSize(scale);
+        static const uint8_t TEMP_SCALES[][2] = {{2, 3}, {2, 2}, {1, 1}};
+        for (uint8_t i = 0; i < 3 && !placed; i++) {
+            screenMain.setTextSize(TEMP_SCALES[i][0], TEMP_SCALES[i][1]);
             screenMain.getTextBounds(numStr, 0, 0, &bx, &by, &bw, &bh);
             if (bw <= (uint16_t)(CENTER_W - 8) && bh <= (uint16_t)(tempAreaHeight - 4)) {
                 int textX = CENTER_X + (CENTER_W - (int)bw) / 2 - bx;
@@ -634,6 +623,31 @@ void updateMainDashboardUI() {
         }
         screenMain.setFont(NULL); // always revert - everything else uses the classic font
     }
+    }
+
+    // --- Temperature scale: C left, F right (layout above, by the clock) ---
+    static uint32_t unitGen = 0;
+    static int unitShownTop = -1;
+    static bool unitShownF = false;
+    if (unitDirty || unitGen != dashGen || unitShownTop != unitTop || unitShownF != config.isFahrenheit) {
+        // The letters reach 4 px outside the centre column, which the clock and
+        // temperature don't clear: wipe where they were if they moved
+        if (unitGen == dashGen && unitShownTop >= 0 && unitShownTop != unitTop) {
+            screenMain.fillRect(cX, unitShownTop, cbw, ubh, ST77XX_BLACK);
+            screenMain.fillRect(fX, unitShownTop, fbw, ubh, ST77XX_BLACK);
+        }
+        unitGen = dashGen; unitShownTop = unitTop; unitShownF = config.isFahrenheit;
+        screenMain.fillRect(cX, unitTop, cbw, ubh, ST77XX_BLACK);
+        screenMain.fillRect(fX, unitTop, fbw, ubh, ST77XX_BLACK);
+        screenMain.setFont(&FreeSansBold12pt7b);
+        screenMain.setTextSize(1);
+        screenMain.setTextColor(config.isFahrenheit ? ICON_GREY : ST77XX_GREEN);
+        screenMain.setCursor(cX - cbx, unitTop - uby);
+        screenMain.print("C");
+        screenMain.setTextColor(config.isFahrenheit ? ST77XX_GREEN : ICON_GREY);
+        screenMain.setCursor(fX - fbx, unitTop - uby);
+        screenMain.print("F");
+        screenMain.setFont(NULL);
     }
 
     // --- Manual Control button ---

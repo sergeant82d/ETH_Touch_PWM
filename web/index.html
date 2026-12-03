@@ -969,8 +969,8 @@ function drawLcdView() {
   LCD_GEAR.forEach((row, y) => { for (let x = 0; x < 24; x++) if (row & (1 << (23 - x))) g.fillRect(290 + x, 1 + y, 1, 1); });
 
   // Column headers
-  text(4 + 6, 76, 30, "Fan RPM", 1, C.white);
-  text(228 + 6, 76, 30, "Temperature", 1, C.white);
+  text(4 + 6, 74, 30, "Fan RPM", 1, C.white);
+  text(228 + 6, 74, 30, "Temperature", 1, C.white);
 
   // Bar gauges: flash in their own colour at 90 % of the scale, red at 95 %
   const bar = (x, color, has, v, min, max) => {
@@ -980,18 +980,18 @@ function drawLcdView() {
       const fc = pct >= 0.95 ? C.red : color;
       if (pct < 0.9 || lcdBlink(500)) {
         const fh = Math.floor((Math.min(Math.max(v, min), max) - min) * ih / (max - min));
-        if (fh > 0) rrect(x + 2, y + 2 + ih - fh, 24, fh, Math.min(6, Math.floor(fh / 2)), fc, true);
+        if (fh > 0) rrect(x + 2, y + 2 + ih - fh, 23, fh, Math.min(11, Math.floor(fh / 2)), fc, true);
       }
     }
-    rrect(x, y, 28, h, 10, color, false);
+    rrect(x, y, 27, h, 13, color, false); // 27 wide, semicircular ends (display.cpp BAR_WIDTH)
   };
   const rpm = [0, 1].map((i) => (s.fans[i] ? s.fans[i].rpm : 0));
-  [10, 58].forEach((x, i) => { bar(x, C.cyan, true, rpm[i], gs.rpmMin, rpmMax(i)); text(x, 28, 40, String(rpm[i]), 1, C.cyan); });
+  [11, 58].forEach((x, i) => { bar(x, C.cyan, true, rpm[i], gs.rpmMin, rpmMax(i)); text(x, 27, 40, String(rpm[i]), 1, C.cyan); });
   const toDisp = (c) => (F ? c * 9 / 5 + 32 : c);
   const scaleMin = F ? gs.tMinF : (gs.tMinF - 32) * 5 / 9, scaleMax = F ? gs.tMaxF : (gs.tMaxF - 32) * 5 / 9;
-  [[234, s.network, C.magenta], [282, s.local, C.orange]].forEach(([x, t, color]) => {
+  [[235, s.network, C.magenta], [282, s.local, C.orange]].forEach(([x, t, color]) => {
     bar(x, t.ok ? color : C.red, t.ok, t.ok ? toDisp(t.c) : 0, scaleMin, scaleMax);
-    text(x, 28, 40, t.ok ? String(Math.round(toDisp(t.c))) : "--", 1, color);
+    text(x, 27, 40, t.ok ? String(Math.round(toDisp(t.c))) : "--", 1, color);
   });
 
   // Clock
@@ -1000,41 +1000,56 @@ function drawLcdView() {
     const d = new Date(timeBase.t * 1000 + (Date.now() - timeBase.at)), h = d.getUTCHours(), m = String(d.getUTCMinutes()).padStart(2, "0");
     tStr = s.clock24 ? `${String(h).padStart(2, "0")}:${m}` : `${h % 12 || 12}:${m} ${h < 12 ? "AM" : "PM"}`;
   }
+  // Temperature scale: C left of the clock, F right, out by the bars (x 96 and 224); the one in
+  // use green, the other grey; half a letter lower than the clock if it fits between (display.cpp)
+  const tempColor = s.blended.c >= tMinC + 0.75 * (tMaxC - tMinC) ? C.red : C.green;
+  g.textBaseline = "alphabetic"; g.font = "bold 21px Arial, Helvetica, sans-serif";
+  const fm = g.measureText("F"), cmu = g.measureText("C");
+  const fw = fm.actualBoundingBoxLeft + fm.actualBoundingBoxRight, cwu = cmu.actualBoundingBoxLeft + cmu.actualBoundingBoxRight;
+  const ulh = Math.max(fm.actualBoundingBoxAscent, cmu.actualBoundingBoxAscent) + Math.max(fm.actualBoundingBoxDescent, cmu.actualBoundingBoxDescent);
+  const cX = 96, fX = 224 - fw, betweenW = 2 * (Math.min(160 - (cX + cwu), fX - 160) - 4);
   // Clock: top level with the column labels (y 30)
+  g.font = "bold 34px Arial, Helvetica, sans-serif";
+  const cm = g.measureText(tStr), cw = cm.actualBoundingBoxLeft + cm.actualBoundingBoxRight;
+  let between = cw <= betweenW;
   let clockBottom = bigTop(tStr, 100, 120, 30, 30, C.yellow, 34);
   if (!clockBottom) {
     const size = tStr.length * 18 > 116 ? 2 : 3;
+    between = tStr.length * 6 * size - size <= betweenW;
     text(100, 120, 30, tStr, size, C.yellow);
     clockBottom = 30 + 7 * size;
   }
+  const unitTop = between ? 30 + ulh / 2 : clockBottom + 2;
+  const ua = Math.max(fm.actualBoundingBoxAscent, cmu.actualBoundingBoxAscent);
+  g.font = "bold 21px Arial, Helvetica, sans-serif"; g.textBaseline = "alphabetic";
+  g.fillStyle = F ? grey : C.green; g.fillText("C", cX + cmu.actualBoundingBoxLeft, unitTop + ua);
+  g.fillStyle = F ? C.green : grey; g.fillText("F", fX + fm.actualBoundingBoxLeft, unitTop + ua);
 
-  // Big blended temperature, centred between the clock and the button (red from 75 % of
-  // the fan curve start -> top), or CRIT! with both probes down
-  const tempColor = s.blended.c >= tMinC + 0.75 * (tMaxC - tMinC) ? C.red : C.green;
-  const ty = clockBottom + 3, th = 147 - ty;
+  // Big blended temperature, below the clock and unit, down to the button's outline (red from
+  // 75 % of the fan curve start -> top), or CRIT! with both probes down
+  const ty = Math.max(clockBottom, unitTop + ulh) + 3, th = 184 - ty;
   if (!s.local.ok && !s.network.ok) text(100, 120, ty + (th - 24) / 2, "CRIT!", 3, C.red);
   else {
     const num = String(Math.round(toDisp(s.blended.c)));
-    if (!big(num, 100, 120, ty, th, tempColor, 92, 8, 4) && !big(num, 100, 120, ty, th, tempColor, 46, 8, 4)) {
+    // 2x wide by 3x tall first, like the LCD (display.cpp TEMP_SCALES): 92 px stretched 1.5x
+    const tall = (() => {
+      g.font = "bold 92px Arial, Helvetica, sans-serif"; g.textBaseline = "alphabetic";
+      const m = g.measureText(num), w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, h = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) * 1.5;
+      if (w > 120 - 8 || h > th - 4) return false;
+      g.save(); g.translate(100 + (120 - w) / 2 + m.actualBoundingBoxLeft, ty + (th - h) / 2); g.scale(1, 1.5);
+      g.fillStyle = tempColor; g.fillText(num, 0, m.actualBoundingBoxAscent); g.restore();
+      return true;
+    })();
+    if (!tall && !big(num, 100, 120, ty, th, tempColor, 92, 8, 4) && !big(num, 100, 120, ty, th, tempColor, 46, 8, 4)) {
       text(100, 120, ty + (th - 48) / 2, num, 6, tempColor);
     }
   }
 
-  // Manual Control button (flashes red while the override is on), unit row on top
+  // Manual Control button (flashes red while the override is on); the outline covers only
+  // Manual/Control, the touch area is still by..by+bh (display.cpp drawManualControlButton)
   const bx = 100, by = 150, bw = 120, bh = 84, on = s.override && lcdBlink(500);
-  const fg = on ? C.black : C.red, bg = on ? C.red : C.black;
-  rrect(bx, by, bw, bh, 4, bg, true); rrect(bx, by, bw, bh, 4, C.red, false);
-  g.fillStyle = C.black; g.fillRect(bx + 2, by + 2, bw - 4, 36);
-  const letter = F ? "F" : "C";
-  g.font = "bold 46px Arial, Helvetica, sans-serif";
-  let m = g.measureText(letter);
-  const fits24 = m.width <= bw - 20 && m.actualBoundingBoxAscent + m.actualBoundingBoxDescent <= 32;
-  if (!fits24) { g.font = "bold 34px Arial, Helvetica, sans-serif"; m = g.measureText(letter); }
-  const r = fits24 ? 5 : 3, lw = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, lh = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
-  const cx = bx + (bw - (r * 2 + 3 + lw)) / 2 + r;
-  g.beginPath(); g.arc(cx, by + r + 3, r, 0, 2 * Math.PI); g.strokeStyle = tempColor; g.lineWidth = 1; g.stroke();
-  g.fillStyle = tempColor; g.textBaseline = "alphabetic";
-  g.fillText(letter, cx + r + 3 + m.actualBoundingBoxLeft, by + (38 - lh) / 2 + m.actualBoundingBoxAscent);
+  const fg = on ? C.black : C.red, bg = on ? C.red : C.black, boxY = by + 37;
+  rrect(bx, boxY, bw, by + bh - boxY, 4, bg, true); rrect(bx, boxY, bw, by + bh - boxY, 4, C.red, false);
   if (!(big("Manual", bx, bw, by + 38, 23, fg, 34) && big("Control", bx, bw, by + 61, 23, fg, 34))) {
     g.fillStyle = bg; g.fillRect(bx + 2, by + 38, bw - 4, 44);
     text(bx, bw, by + 38 + (46 - 36) / 2, "Manual", 2, fg);
