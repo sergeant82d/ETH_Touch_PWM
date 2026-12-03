@@ -576,9 +576,45 @@ void networkStatus(JsonObject out) {
     h["ip"] = apActive ? WiFi.softAPIP().toString() : String("192.168.4.1");
 }
 
+// Reads the W5500's VERSIONR register (common block 0x0039, always 0x04) at 1 MHz,
+// once on the pins in pins.h and once with MISO/MOSI swapped, and logs both (NET
+// event). Tells wiring/power (no 0x04 at all) from speed (0x04 here, but ETH.begin()
+// fails at 20 MHz) from crossed data lines (0x04 only swapped). Added 2026-12-02 for
+// the chassis' full-size module; runs before the driver, which resets the chip again.
+static uint8_t w5500ReadVersion(int miso, int mosi) {
+    SPI.begin(W5500_SCK, miso, mosi);
+    SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
+    digitalWrite(W5500_CS, LOW);
+    SPI.transfer(0x00); SPI.transfer(0x39); // address
+    SPI.transfer(0x00);                     // common register block, read, variable length
+    uint8_t v = SPI.transfer(0x00);
+    digitalWrite(W5500_CS, HIGH);
+    SPI.endTransaction();
+    SPI.end();
+    return v;
+}
+
+static void w5500Probe() {
+    pinMode(W5500_CS, OUTPUT);
+    digitalWrite(W5500_CS, HIGH);
+    pinMode(W5500_RST, OUTPUT);
+    digitalWrite(W5500_RST, LOW);
+    delay(2);
+    digitalWrite(W5500_RST, HIGH);
+    delay(60); // W5500: ready ~50 ms after reset
+    uint8_t asWired = w5500ReadVersion(W5500_MISO, W5500_MOSI);
+    uint8_t swapped = w5500ReadVersion(W5500_MOSI, W5500_MISO);
+    char msg[96];
+    snprintf(msg, sizeof(msg), "W5500 probe at 1 MHz: version 0x%02X (pins.h), 0x%02X (MISO/MOSI swapped); 0x04 = found",
+             asWired, swapped);
+    Serial.println(msg);
+    sdLogEvent("NET", msg);
+}
+
 void networkInit() {
     Network.onEvent(onNetworkEvent);
     Serial.println("Initializing W5500 Ethernet (ESP32 ETH driver)...");
+    w5500Probe();
     SPI.begin(W5500_SCK, W5500_MISO, W5500_MOSI);
     // The driver pulses W5500_RST itself
     ethPresent = ETH.begin(ETH_PHY_W5500, 1, W5500_CS, W5500_INT, W5500_RST, SPI);

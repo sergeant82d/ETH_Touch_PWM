@@ -791,8 +791,9 @@ static void handleOta(NetworkClient &client, const Request &req) {
         int n = client.read(buf, min((size_t)avail, min(sizeof(buf), req.contentLength - received)));
         if (n <= 0) continue;
         lastData = millis();
-        if (received == 0 && buf[0] != 0xE9) { error = "Not a firmware file (.bin)."; break; } // ESP image magic
-        received += n;
+        bool firstChunk = received == 0;
+        received += n; // counted before any refusal, so the drain below knows what is left
+        if (firstChunk && buf[0] != 0xE9) { error = "Not a firmware file (.bin)."; break; } // ESP image magic
 
         if (foundBoard.length() == 0 || foundVer.length() == 0) {
             String window = tail;
@@ -824,6 +825,18 @@ static void handleOta(NetworkClient &client, const Request &req) {
         out["ok"] = false;
         out["error"] = error;
         if (foundBoard.length() && foundBoard != BOARD_NAME) out["error"] = "This firmware is for the " + foundBoard + ", this board is the " BOARD_NAME ".";
+        // Read and drop the rest of the upload first: answering and closing while the
+        // browser is still sending makes it see a dropped connection, so the page said
+        // "Upload failed (connection)" instead of this message (user, 2026-12-02).
+        lastData = millis();
+        while (received < req.contentLength && client.connected() && millis() - lastData < 10000) {
+            int avail = client.available();
+            if (avail <= 0) { delay(1); continue; }
+            int n = client.read(buf, min((size_t)avail, min(sizeof(buf), req.contentLength - received)));
+            if (n > 0) { received += n; lastData = millis(); }
+            esp_task_wdt_reset();
+        }
+        sdLogEvent("OTA", "source=web refused: " + out["error"].as<String>());
         sendJson(client, 400, out);
         return;
     }

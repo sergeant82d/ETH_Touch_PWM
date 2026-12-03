@@ -108,29 +108,28 @@
 // GPIO 7, 8, 10, 18, 21 (left header) - e.g. fan channels 3/4. GPIO 19/20 on the same
 // header are the USB port: leave them alone. 47/48 (right header) are the touch I2C.
 
-#else // Touch-LCD-2 + original W5500 module
+#else // Touch-LCD-2 + full-size W5500 module (the chassis, user 2026-12-02)
 
-// ===== W5500 Ethernet (SPI) - external module, using free camera-header pins =====
-#define W5500_SCK   12
-#define W5500_MOSI  13
-#define W5500_MISO  14
-#define W5500_CS    11
-#define W5500_INT   10
-#define W5500_RST   9
+// ===== W5500 Ethernet (SPI) - full-size module on the right header =====
+// Same six pins as the Lite build, in another order. Until 2026-12-02 this build was the
+// original module on the camera header (SCK 12, MOSI 13, MISO 14, CS 11, INT 10, RST 9;
+// fans PWM 2/6, tach 4/16, probe 8): a board still wired that way needs those back.
+#define W5500_MISO  9
+#define W5500_MOSI  14
+#define W5500_CS    12
+#define W5500_SCK   11
+#define W5500_INT   13
+#define W5500_RST   15
 
-// ===== PWM Outputs (25 kHz, use LEDC) =====
-#define PWM1_PIN    2
-#define PWM2_PIN    6
+// ===== Fans (PWM 25 kHz / tachometer) and DS18B20 - left header, as the Lite build =====
+#define PWM1_PIN    6
+#define TACH1_PIN   16
+#define PWM2_PIN    2
+#define TACH2_PIN   4
+#define ONEWIRE_PIN 17
 
-// ===== Input Capture / Interrupt Pins (fan tachometers) =====
-#define TACH1_PIN   4
-#define TACH2_PIN  16
-
-// ===== Dallas OneWire (DS18B20) =====
-#define ONEWIRE_PIN 8
-
-// ===== Spare (free) pins for future expansion =====
-// GPIO7, 15, 17, 18, 21 remain unused - e.g. fan channels 3/4.
+// ===== Spare (free) pins =====
+// GPIO 7, 8, 10, 18, 21 (left header). GPIO 19/20 are the USB port: leave them alone.
 
 #endif // W5500 module
 #endif // board
