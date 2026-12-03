@@ -35,9 +35,9 @@ How this list works (the all-projects format, agreed 2026-10-07; started here 20
       the other grey (no degree circle); big temperature 2x wide by 3x tall in the freed space;
       bars 27 px with semicircular ends (radius 13; fill 23 px, radius 11; was 28/10, 24/6).
       Web page LCD preview matches. 2026-12-02, b04ccf2, tag v1.1.0. COM15 (lite build, USB):
-      user checked each step on the LCD, switching C/F and back, and 12/24-hour clock.
-      UNTESTED: the 10:00-12:59 12-hour clock (too wide, the letters move below it), the
-      override flash in the new outline, the other two boards.
+      user checked each step on the LCD, switching C/F and back, 12/24-hour clock, and the
+      override flash (only inside the outline). UNTESTED: the 10:00-12:59 12-hour clock (too
+      wide, the letters move below it), the other two boards.
 - [x] `[Web]` `[HA]` Firmware version from git tags (your request 2026-12-02, "defaults"):
       first tag `v1.0.0` on 8b15e15; `tools/build_info.py` adds FW_VERSION, FW_MAJOR/MINOR/PATCH,
       FW_VERSION_NUM, FW_BUILD_NUMBER, FW_BRANCH; System tab "Version" row, HA `sw_version`
