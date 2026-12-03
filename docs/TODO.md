@@ -26,6 +26,20 @@ How this list works (the all-projects format, agreed 2026-10-07; started here 20
 
 ## Open
 
+- `[Board]` `[Net]` Chassis (Touch-LCD-2 + full-size W5500, the COM15 bench board): the W5500
+  does not answer (you, 2026-12-02: "call it hardware and work on it some more"). Code on
+  branch **`chassis-w5500`** (0a41686, pushed, UNTESTED; `main` still has the old pins, so
+  `git checkout chassis-w5500` before building): chassis pins in `waveshare_s3_lcd2` (W5500
+  MISO 9, MOSI 14, CS 12, SCK 11, INT 13, RST 15; fans/probe as the Lite board), touch off,
+  OTA refusal message fix, W5500 probe at start-up. COM15 runs that build (#27) on WiFi
+  (192.168.10.190). Found: the probe reads `0xFF` at 1 MHz as wired and MISO/MOSI swapped;
+  a scan of all 360 SCK/MISO/MOSI/CS assignments over GPIO 9, 11-15 got no answer; wiring
+  checked by you, module's red LED on. Suspects: 3.3 V into the module's 5 V (regulator)
+  pin - measure its 3.3 V pin; GND; RST held low; a dead module. Next: fix the hardware,
+  reboot, look for "version 0x04" in the NET event (Network / History events), then check
+  Ethernet, fans, probe and the OTA refusal message (upload the Lite build on purpose),
+  merge the branch and tag v1.1.1.
+
 ## Done
 
 - [x] `[LCD]` `[Web]` LCD dashboard layout, v1.1.0 (your requests 2026-12-02, one at a time on

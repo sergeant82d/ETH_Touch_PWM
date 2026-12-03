@@ -409,5 +409,24 @@ growth. Current limit: `CLAUDE.md`, success criteria.
     they move (clock too wide to fit between them: 10:00-12:59 on the 12-hour clock).
   - The web preview's canvas metrics depend on textBaseline: measure with the same baseline
     you draw with, or the letter lands a line too high.
+- 2026-12-02 evening: **Chassis with a full-size W5500** (user built it on the COM15 bench
+  board), work on branch `chassis-w5500` (0a41686, UNTESTED, see TODO). How it went:
+  - An OTA upload said "Upload failed (connection)": the user's pin edit had landed in the
+    ESP32-S3-ETH block (`#if defined(BOARD_S3_ETH)`, the first one in pins.h), and the image
+    was the `waveshare_s3_lcd2` build, so the board-name check refused it - but the board
+    answered and closed while the browser was still sending, so the page only saw a dropped
+    connection. Fix on the branch: read the rest of the upload, then answer.
+  - The user chose to put the chassis pins into `waveshare_s3_lcd2` (the original-module
+    wiring, fan_controller_02 / .54, is kept only as a comment) with the Lite board's fan and
+    probe pins, touch off.
+  - A USB flash of a new board name needs USB (OTA refuses other names); the first attempt
+    stopped mid-write ("chip stopped responding") and left the board needing the BOOT-button
+    download mode; from there `--before no-reset` wrote it fine.
+  - `ETH.begin()` failed. A start-up probe (VERSIONR at 1 MHz, should be 0x04) read 0xFF as
+    wired and with MISO/MOSI swapped, and a temporary scan of all 360 SCK/MISO/MOSI/CS
+    assignments over GPIO 9, 11-15 found none: not a pin or speed problem, the module isn't
+    answering (power / GND / RST / dead module). The scan build took minutes to show up on
+    the network (it fell back to the setup hotspot first): check the serial log before
+    deciding a board is stuck. User: "call it hardware and work on it some more".
 
-Open items: none - the project is complete (see `docs/Status_Reports/STATUS_REPORT_08.md`).
+Open items: the chassis W5500 (docs/TODO.md).
