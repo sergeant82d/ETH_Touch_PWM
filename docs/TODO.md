@@ -40,6 +40,15 @@ How this list works (the all-projects format, agreed 2026-10-07; started here 20
   Ethernet, fans, probe and the OTA refusal message (upload the Lite build on purpose),
   merge the branch and tag v1.1.1.
 
+- `[Board]` Back up the board's flash before editing (from a code review; HA task moved here
+  2026-12-08 by AIMAX-261208, Brad: "they have no context ... need to be linked to the project"):
+  esptool read_flash of the whole flash to a folder outside the repo before the next firmware
+  change, with the restore line.
+- `[Web]` Fix safe saves for config and fan profiles: atomic write (temp file + rename) and keep
+  a damaged file instead of overwriting it (from a code review; HA task, 2026-12-08).
+- `[Net]` Fix time sync to start on WiFi connect, not just at boot (from a code review; HA task,
+  2026-12-08).
+
 ## Done
 
 - [x] `[LCD]` `[Web]` LCD dashboard layout, v1.1.0 (your requests 2026-12-02, one at a time on
