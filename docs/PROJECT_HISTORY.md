@@ -3,12 +3,13 @@
 How this project came to be, and what was learned (2026-09-27). Read this before starting
 work; it saves re-discovering things.
 
-## Current status (2026-10-21) - PROJECT COMPLETE
+## Current status - closed 2026-10-21, small v1.x releases since
 
-- **Final.** The project closed 2026-10-21. The closing wrap-up is
-  `docs/Status_Reports/STATUS_REPORT_08.md`; `docs/TODO.md` has no open items. **Any new work
-  belongs to a V2.0 of the system** - a new project with its own docs, this repo as reference.
-- Everything is on `main` (last code commit `40c1b1`). Three builds: `waveshare_s3_lcd2`
+- **Closed 2026-10-21; small v1.x releases since.** The closing wrap-up is
+  `docs/Status_Reports/STATUS_REPORT_08.md`. Since the close the version comes from git tags:
+  `v1.0.0` (the closed state), `v1.0.1` and `v1.1.0` (both 2026-12-02; see the Log). Open items
+  (4 on 2026-12-20): `docs/TODO.md`. The status below is the state at the close.
+- At the close everything was on `main` (last code commit `40c1b1`). Three builds: `waveshare_s3_lcd2`
   (Touch-LCD-2 + W5500 module), `waveshare_s3_lcd2_lite` (Touch-LCD-2 + W5500 Lite on the
   user's pins; touch compiled out, `-DTOUCH_ENABLED=0`), `waveshare_s3_eth` (ESP32-S3-ETH,
   no LCD). Settings version 11. Image ~1.49 MB (47.5 % of the 3 MB slot), free memory on
