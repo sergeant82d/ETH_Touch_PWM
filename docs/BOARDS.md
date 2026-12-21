@@ -218,3 +218,11 @@ web page at .53 (build label ESP32-S3-ETH, MQTT section), DS18B20 on GPIO 21 rea
 and tach pins are right). Then, with node ID `fanController_01` and the MQTT login set: MQTT
 connected, 13 discovery configs (2 fans) and all states on the broker, °C sent as UTF-8; SD
 card inserted while running was detected (60 s retry); REST network temperature pull works.
+
+## Bench board event log and crash dump
+
+- Event log: `curl "http://<ip>/api/history/file?path=/events.csv"` (no login; `&tail=N` for the last N bytes).
+- The board's address can change after a router reset: find it with `arp -a` by its MAC (the MACs and reserved addresses are kept in the private house notes, not in this public repo).
+- Last crash dump: `esptool --chip esp32s3 --port <port> read_flash 0xFF0000 0x10000 core.bin` (this resets the board), then
+  `esp-coredump info_corefile --core core.bin --core-format raw --gdb <xtensa-esp32s3-elf-gdb> firmware.elf`
+  (tools in `~/.platformio/penv/Scripts`). Since `67f63b1` the BOOT event also has the crash task/PC/backtrace.
