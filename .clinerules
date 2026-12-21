@@ -1,0 +1,6 @@
+# Project Context: PlatformIO + Arduino Framework on ESP32
+- Always manage libraries via `lib_deps` in `platformio.ini` rather than suggesting manual downloads.
+- When modifying code or `platformio.ini`, test compilation by running `pio run` in the terminal.
+- Use `src/main.cpp` as the primary entry point and always include `#include <Arduino.h>`.
+- Target modern ESP32 Arduino Core (v3.x) APIs where applicable, and verify pin assignments against the specific board defined in `platformio.ini`.
+- Do not run `pio run -t upload` unless explicitly asked, as the hardware may not be connected or may be in use.
