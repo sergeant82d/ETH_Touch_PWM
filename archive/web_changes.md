@@ -1893,7 +1893,7 @@ This isn't part of the Arduino codebase, but is required configuration on the HA
 ```yaml
 rest_command:
   fan_ctrl_02_set_override:
-    url: "http://192.168.10.54/override_set?active={{ active }}&speed={{ speed }}"
+    url: "http://192.168.1.54/override_set?active={{ active }}&speed={{ speed }}"
     method: GET
 
 automation:

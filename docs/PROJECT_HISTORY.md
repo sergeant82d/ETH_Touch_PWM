@@ -3,12 +3,13 @@
 How this project came to be, and what was learned (2026-09-27). Read this before starting
 work; it saves re-discovering things.
 
-## Current status (2026-10-21) - PROJECT COMPLETE
+## Current status - closed 2026-10-21, small v1.x releases since
 
-- **Final.** The project closed 2026-10-21. The closing wrap-up is
-  `docs/Status_Reports/STATUS_REPORT_08.md`; `docs/TODO.md` has no open items. **Any new work
-  belongs to a V2.0 of the system** - a new project with its own docs, this repo as reference.
-- Everything is on `main` (last code commit `40c1b1`). Three builds: `waveshare_s3_lcd2`
+- **Closed 2026-10-21; small v1.x releases since.** The closing wrap-up is
+  `docs/Status_Reports/STATUS_REPORT_08.md`. Since the close the version comes from git tags:
+  `v1.0.0` (the closed state), `v1.0.1` and `v1.1.0` (both 2026-12-02; see the Log). Open items
+  (4 on 2026-12-20): `docs/TODO.md`. The status below is the state at the close.
+- At the close everything was on `main` (last code commit `40c1b1`). Three builds: `waveshare_s3_lcd2`
   (Touch-LCD-2 + W5500 module), `waveshare_s3_lcd2_lite` (Touch-LCD-2 + W5500 Lite on the
   user's pins; touch compiled out, `-DTOUCH_ENABLED=0`), `waveshare_s3_eth` (ESP32-S3-ETH,
   no LCD). Settings version 11. Image ~1.49 MB (47.5 % of the 3 MB slot), free memory on
@@ -409,5 +410,24 @@ growth. Current limit: `CLAUDE.md`, success criteria.
     they move (clock too wide to fit between them: 10:00-12:59 on the 12-hour clock).
   - The web preview's canvas metrics depend on textBaseline: measure with the same baseline
     you draw with, or the letter lands a line too high.
+- 2026-12-02 evening: **Chassis with a full-size W5500** (user built it on the COM15 bench
+  board), work on branch `chassis-w5500` (0a41686, UNTESTED, see TODO). How it went:
+  - An OTA upload said "Upload failed (connection)": the user's pin edit had landed in the
+    ESP32-S3-ETH block (`#if defined(BOARD_S3_ETH)`, the first one in pins.h), and the image
+    was the `waveshare_s3_lcd2` build, so the board-name check refused it - but the board
+    answered and closed while the browser was still sending, so the page only saw a dropped
+    connection. Fix on the branch: read the rest of the upload, then answer.
+  - The user chose to put the chassis pins into `waveshare_s3_lcd2` (the original-module
+    wiring, fan_controller_02 / .54, is kept only as a comment) with the Lite board's fan and
+    probe pins, touch off.
+  - A USB flash of a new board name needs USB (OTA refuses other names); the first attempt
+    stopped mid-write ("chip stopped responding") and left the board needing the BOOT-button
+    download mode; from there `--before no-reset` wrote it fine.
+  - `ETH.begin()` failed. A start-up probe (VERSIONR at 1 MHz, should be 0x04) read 0xFF as
+    wired and with MISO/MOSI swapped, and a temporary scan of all 360 SCK/MISO/MOSI/CS
+    assignments over GPIO 9, 11-15 found none: not a pin or speed problem, the module isn't
+    answering (power / GND / RST / dead module). The scan build took minutes to show up on
+    the network (it fell back to the setup hotspot first): check the serial log before
+    deciding a board is stuck. User: "call it hardware and work on it some more".
 
-Open items: none - the project is complete (see `docs/Status_Reports/STATUS_REPORT_08.md`).
+Open items: the chassis W5500 (docs/TODO.md).

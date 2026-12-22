@@ -17,7 +17,7 @@
 
 #define BOARD_NAME "ESP32-S3-ETH"
 #define HAS_LCD 0                // no LCD, touch or IMU; display.cpp/touch.cpp not built
-#define DEFAULT_IP_LAST_OCTET 53 // 192.168.10.53, as the Arduino build
+#define DEFAULT_IP_LAST_OCTET 53 // 192.168.1.53, as the Arduino build
 
 // ===== W5500 Ethernet - onboard, hard-wired =====
 #define W5500_MOSI  11
@@ -46,10 +46,10 @@
 
 #if defined(BOARD_LCD2_LITE)
 #define BOARD_NAME "ESP32-S3-Touch-LCD-2 W5500 Lite" // own name: OTA refuses the other LCD build
-#define DEFAULT_IP_LAST_OCTET 55 // 192.168.10.55
+#define DEFAULT_IP_LAST_OCTET 55 // 192.168.1.55
 #else
 #define BOARD_NAME "ESP32-S3-Touch-LCD-2"
-#define DEFAULT_IP_LAST_OCTET 54 // 192.168.10.54
+#define DEFAULT_IP_LAST_OCTET 54 // 192.168.1.54
 #endif
 #define HAS_LCD 1
 

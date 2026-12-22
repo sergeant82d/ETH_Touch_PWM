@@ -7,10 +7,10 @@
 // /settings.cfg on LittleFS. (An old HA token once lived here; revoked.)
 SystemConfig config = {
     CONFIG_STRUCT_VERSION,
-    IPAddress(192, 168, 10, DEFAULT_IP_LAST_OCTET), // per board, pins.h
+    IPAddress(192, 168, 1, DEFAULT_IP_LAST_OCTET), // per board, pins.h
     IPAddress(255, 255, 255, 0),
-    IPAddress(192, 168, 10, 1),
-    IPAddress(192, 168, 10, 11),
+    IPAddress(192, 168, 1, 1),
+    IPAddress(192, 168, 1, 1),
     26.7,
     37.8,
     true,
@@ -22,7 +22,7 @@ SystemConfig config = {
     300, 2200,   // fan RPM gauge display range
     60.0, 110.0, // temperature gauge display range, in F
     "", "", "", "", // unused HA helper entity IDs
-    "192.168.10.85", // mqttBroker - Mosquitto add-on on the HA box
+    "",   // mqttBroker - set via web UI (empty = MQTT off)
     1883,
     "",   // mqttUser - set via web UI
     "",   // mqttPass - set via web UI
