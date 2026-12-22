@@ -244,7 +244,7 @@ def main():
     ap = argparse.ArgumentParser(description="Fan controller MQTT simulator")
     ap.add_argument("--node", default="fanController_sim", help="nodeID (device name in HA)")
     ap.add_argument("--fans", type=int, default=2, choices=range(1, 5))
-    ap.add_argument("--host", default=secrets.get("host", "192.168.10.85"))
+    ap.add_argument("--host", default=secrets.get("host", "homeassistant.local"))
     ap.add_argument("--port", type=int, default=secrets.get("port", 1883))
     ap.add_argument("--user", default=secrets.get("username", ""))
     ap.add_argument("--remove", action="store_true", help="delete the simulated device from HA and exit")

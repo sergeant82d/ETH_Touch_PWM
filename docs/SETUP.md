@@ -16,8 +16,8 @@ five tabs). Flashing: `docs/BOARDS.md`. Home Assistant details: `docs/MQTT.md`.
 | WiFi backup | none | |
 | Setup hotspot | `FanController-<last 4 MAC digits>`, password `12345678` | Starts after 60 s with no Ethernet or WiFi |
 
-The factory values for the broker (192.168.10.85) and the static-address fields come from
-the original Arduino sketch and match the author's network; an erase can't remove them.
+The broker field starts empty. The static-address fields start with example addresses
+(192.168.1.x), used only if you turn DHCP off: put your own network's values there.
 A board flashed over an older version of this firmware keeps its settings (they upgrade in
 place); only a new or erased board starts from this table.
 

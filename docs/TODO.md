@@ -31,8 +31,8 @@ How this list works (the all-projects format, agreed 2026-10-07; started here 20
   branch **`chassis-w5500`** (0a41686, pushed, UNTESTED; `main` still has the old pins, so
   `git checkout chassis-w5500` before building): chassis pins in `waveshare_s3_lcd2` (W5500
   MISO 9, MOSI 14, CS 12, SCK 11, INT 13, RST 15; fans/probe as the Lite board), touch off,
-  OTA refusal message fix, W5500 probe at start-up. COM15 runs that build (#27) on WiFi
-  (192.168.10.190). Found: the probe reads `0xFF` at 1 MHz as wired and MISO/MOSI swapped;
+  OTA refusal message fix, W5500 probe at start-up. COM15 runs that build (#27) on WiFi.
+  Found: the probe reads `0xFF` at 1 MHz as wired and MISO/MOSI swapped;
   a scan of all 360 SCK/MISO/MOSI/CS assignments over GPIO 9, 11-15 got no answer; wiring
   checked by you, module's red LED on. Suspects: 3.3 V into the module's 5 V (regulator)
   pin - measure its 3.3 V pin; GND; RST held low; a dead module. Next: fix the hardware,
@@ -41,7 +41,7 @@ How this list works (the all-projects format, agreed 2026-10-07; started here 20
   merge the branch and tag v1.1.1.
 
 - `[Board]` Back up the board's flash before editing (from a code review; HA task moved here
-  2026-12-08 by AIMAX-261208, Brad: "they have no context ... need to be linked to the project"):
+  2026-12-08):
   esptool read_flash of the whole flash to a folder outside the repo before the next firmware
   change, with the restore line.
 - `[Web]` Fix safe saves for config and fan profiles: atomic write (temp file + rename) and keep

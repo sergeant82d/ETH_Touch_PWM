@@ -1761,22 +1761,22 @@ function demoApi(path, body) {
   if (path === "/api/status") {
     const t = Date.now() / 1000;
     return { node: "fanController_01", board: "ESP32-S3-ETH", sketch: "ETH_Touch_PWM (PlatformIO, ESP32-S3-ETH)", build: "Sep 27 2026 18:00:00", version: "v1.0.0-2-g8b15e15", buildNum: 12,
-      ip: "192.168.10.53", uptime: 3725, heap: 301000, timeSet: true, time: Math.floor(t - new Date().getTimezoneOffset() * 60),
+      ip: "192.168.1.53", uptime: 3725, heap: 301000, timeSet: true, time: Math.floor(t - new Date().getTimezoneOffset() * 60),
       fahrenheit: true, clock24: false, tz: "America/Chicago",
       local: { ok: true, c: 31.8 + Math.sin(t / 30) / 2 }, network: { ok: true, c: 27.8 }, blended: { ok: true, c: 29.8 + Math.sin(t / 30) / 4 },
       fans: [{ rpm: 690, duty: 38, fault: false }, { rpm: 0, duty: 38, fault: true }], override: false, overridePct: 100,
       sd: true, sdState: "OK", sdUsed: 23, eth: true, net: "Ethernet", mqtt: "Connected as fanController_01", mqttOk: true, loginSet: true, display: true };
   }
   if (path === "/api/config") return { fanCount: 2, channels: [{ pwm: 1, tach: 2, offset: 0, maxRpm: 2400 }, { pwm: 18, tach: 40, offset: -50, maxRpm: 2400 }, { pwm: -1, tach: -1 }, { pwm: -1, tach: -1 }], ethDhcp: false, fahrenheit: true, tMinC: 29.2, tMaxC: 40.6, gauge: { rpmMin: 300, tMinF: 60, tMaxF: 110 }, tzName: "America/Chicago", clock24: false,
-    ip: "192.168.10.53", subnet: "255.255.255.0", gateway: "192.168.10.1", dns: "192.168.10.11", nodeId: "fanController_01",
-    defaultNodeId: "fanController_xx", suggestedNodeId: "fanController_5386", mqttBroker: "192.168.10.85", mqttPort: 1883, mqttUser: "Brad", mqttPassSet: true, loginSet: true, webUser: "admin" };
+    ip: "192.168.1.53", subnet: "255.255.255.0", gateway: "192.168.1.1", dns: "192.168.1.11", nodeId: "fanController_01",
+    defaultNodeId: "fanController_xx", suggestedNodeId: "fanController_EE01", mqttBroker: "192.168.1.85", mqttPort: 1883, mqttUser: "mqtt-user", mqttPassSet: true, loginSet: true, webUser: "admin" };
   if (path === "/api/theme") return theme;
-  if (path === "/api/notes") return body === undefined ? { text: "\u2705 Filter changed 2026-09-20\n\uD83D\uDD27 Fan 2 bearing a bit noisy - watch it\n\uD83C\uDF21\uFE0F Curve start raised to 84.6 \u00b0F for summer", saved: "2026-09-28 09:15", by: "Brad", max: 4000 } : { ok: true, saved: "2026-09-28 12:30", by: "Brad" };
+  if (path === "/api/notes") return body === undefined ? { text: "\u2705 Filter changed 2026-09-20\n\uD83D\uDD27 Fan 2 bearing a bit noisy - watch it\n\uD83C\uDF21\uFE0F Curve start raised to 84.6 \u00b0F for summer", saved: "2026-09-28 09:15", by: "admin", max: 4000 } : { ok: true, saved: "2026-09-28 12:30", by: "admin" };
   if (path === "/api/wifi") return { ssid: "HomeNet", passSet: true, static: false, ip: "", gateway: "", subnet: "", dns: "", hostname: "", hostnameShown: "fancontroller-01",
-    status: { active: "Ethernet", ip: "192.168.10.53", hostname: "fancontroller-01",
-      ethernet: { link: true, ip: "192.168.10.53", mac: "2E:84:85:53:86:65" },
-      wifi: { configured: true, active: false, connected: false, ssid: "HomeNet", mac: "28:84:85:53:86:64" },
-      hotspot: { active: false, ssid: "FanController-5386", ip: "192.168.4.1" } } };
+    status: { active: "Ethernet", ip: "192.168.1.53", hostname: "fancontroller-01",
+      ethernet: { link: true, ip: "192.168.1.53", mac: "02:00:00:00:EE:01" },
+      wifi: { configured: true, active: false, connected: false, ssid: "HomeNet", mac: "02:00:00:00:EE:00" },
+      hotspot: { active: false, ssid: "FanController-EE01", ip: "192.168.4.1" } } };
   if (path === "/api/wifi/scan") return { networks: [{ ssid: "HomeNet", rssi: -52, secure: true }, { ssid: "Guest", rssi: -71, secure: false }] };
   return { ok: true };
 }
